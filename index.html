@@ -576,13 +576,15 @@ async function sbSavePunch(p) {
 }
 
 /* ═══ WEEKLY TIMESHEET APPROVALS (Supabase tk_approvals) ═══ */
-async function saveApproval(eid, weekStart, status, staffName) {
+async function saveApproval(eid, weekStart, status, staffName, weekH) {
   var sb = getSb(); if (!sb) return;
   try {
-    await sb.from("tk_approvals").upsert(
-      { eid: eid, week_start: weekStart, status: status, approved_by: staffName || null, approved_at: new Date().toISOString() },
-      { onConflict: "eid,week_start" }
-    );
+    /* PAYROLL_HUB_KIOSK: also save the week's net hours so the Payroll Hub can fill DFM-Marshall hours from approved weeks */
+    var row = { eid: eid, week_start: weekStart, status: status, approved_by: staffName || null, approved_at: new Date().toISOString() };
+    if (typeof weekH === "number" && isFinite(weekH)) { row.week_hours = weekH; row.hours_at = new Date().toISOString(); }
+    var res = await sb.from("tk_approvals").upsert(row, { onConflict: "eid,week_start" });
+    /* until the week_hours column exists in Supabase, still save the approval without hours */
+    if (res && res.error && ("week_hours" in row)) { delete row.week_hours; delete row.hours_at; await sb.from("tk_approvals").upsert(row, { onConflict: "eid,week_start" }); }
     logAdminAction("APPROVE_WEEK", eid + " wk " + weekStart, staffName);
   } catch (e) { console.error("saveApproval failed", e); }
 }
@@ -5133,7 +5135,7 @@ function ManagerView({
     }, "OK") : !readOnly && /*#__PURE__*/React.createElement("button", {
       onClick: function (ev) {
         ev.stopPropagation();
-        var wk=mon.toISOString().slice(0,10);var nxt=Object.assign({},approvals);nxt[e.id+"-"+wk]="approved";setApprovals(nxt);saveApproval(e.id, wk, "approved", staffName);
+        var wk=mon.toISOString().slice(0,10);var nxt=Object.assign({},approvals);nxt[e.id+"-"+wk]="approved";setApprovals(nxt);saveApproval(e.id, wk, "approved", staffName, (function () { try { return calcWeekHoursForWeek((typeof validPunches !== "undefined" ? validPunches : punches), e.id, mon); } catch (x) { return null; } })());
       },
       style: {
         padding: "4px 10px",
@@ -5163,7 +5165,7 @@ function ManagerView({
       active.forEach(function (e) {
         all[e.id+"-"+wk2]="approved";
       });
-      setApprovals(all);active.forEach(function (e) { saveApproval(e.id, wk2, "approved", staffName); });
+      setApprovals(all);active.forEach(function (e) { saveApproval(e.id, wk2, "approved", staffName, (function () { try { return calcWeekHoursForWeek((typeof validPunches !== "undefined" ? validPunches : punches), e.id, mon); } catch (x) { return null; } })()); });
     },
     style: {
       padding: "7px 16px",
