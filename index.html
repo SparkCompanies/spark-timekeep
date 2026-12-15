@@ -1078,7 +1078,7 @@ function calcWeekHours(allPunches, eid) {
     var dp = getDayPunchesWithCarryOver(allPunches, eid, ds, de);
     total += calcDayHours(dp,eid).netH;
   }
-  return parseFloat(total.toFixed(1));
+  return Math.round(total * 100) / 100; /* PAYROLL_HUB_KIOSK_v2: keep hundredths, no rounding to tenths (18.96 stays 18.96) */
 }
 function calcWeekHoursForWeek(allPunches, eid, monday) {
   var total = 0;
@@ -1091,7 +1091,7 @@ function calcWeekHoursForWeek(allPunches, eid, monday) {
     var dp = getDayPunchesWithCarryOver(allPunches, eid, ds, de);
     total += calcDayHours(dp,eid).netH;
   }
-  return parseFloat(total.toFixed(1));
+  return Math.round(total * 100) / 100; /* PAYROLL_HUB_KIOSK_v2: keep hundredths, no rounding to tenths (18.96 stays 18.96) */
 }
 function getDailyBreakdown(allPunches, eid) {
   var monday = getMonday();
@@ -5090,7 +5090,7 @@ function ManagerView({
         }
       }, dh.netH > 0
         ? React.createElement("div", null,
-            React.createElement("div", { style: { fontSize: 13, fontWeight: 700, color: dh.netH > P.otDaily ? C.orange : C.t1 } }, dh.netH.toFixed(1)),
+            React.createElement("div", { style: { fontSize: 13, fontWeight: 700, color: dh.netH > P.otDaily ? C.orange : C.t1 } }, dh.netH.toFixed(2)),
             dh.breakH > 0 && React.createElement("div", { style: { fontSize: 9, color: C.t4, marginTop: 2, lineHeight: 1.1, fontWeight: 400 } },
               "g " + dh.grossH.toFixed(1),
               React.createElement("br", null),
@@ -5109,7 +5109,7 @@ function ManagerView({
         fontWeight: 700,
         color: C.spark
       }
-    }, e.weekH.toFixed(1)), /*#__PURE__*/React.createElement("td", {
+    }, e.weekH.toFixed(2)), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "8px",
         textAlign: "center",
@@ -5117,7 +5117,7 @@ function ManagerView({
         fontSize: 13,
         color: C.orange
       }
-    }, e.cost.otH > 0 ? e.cost.otH.toFixed(1) : "-"), /*#__PURE__*/React.createElement("td", {
+    }, e.cost.otH > 0 ? e.cost.otH.toFixed(2) : "-"), /*#__PURE__*/React.createElement("td", {
       style: {
         padding: "8px",
         textAlign: "center",
